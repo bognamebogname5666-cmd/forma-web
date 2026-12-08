@@ -66,8 +66,8 @@ h3 {font-weight:740;letter-spacing:-.045em}
 .chevron {width:6px;height:6px;border:solid currentColor;border-width:0 1px 1px 0;transform:translateY(-2px) rotate(45deg);transition:transform .25s var(--ease)}
 .language-trigger[aria-expanded=true] .chevron {transform:translateY(2px) rotate(225deg)}
 .language-panel {position:absolute;right:0;top:calc(100% + 6px);display:flex;gap:5px;padding:6px;background:#1d1916;border:1px solid #786253;box-shadow:0 16px 26px #0008;z-index:11}
-.language-panel button {min-height:44px;min-width:44px;padding:0 .6rem;background:transparent;border:1px solid var(--line);font-weight:700;font-size:.84rem}
-.language-panel button[aria-pressed=true] {background:var(--amber);color:var(--amber-ink);border-color:var(--amber)}
+.language-panel a {display:flex;align-items:center;justify-content:center;text-decoration:none;min-height:44px;min-width:44px;padding:0 .6rem;background:transparent;border:1px solid var(--line);font-weight:700;font-size:.84rem}
+.language-panel a[aria-current=page] {background:var(--amber);color:var(--amber-ink);border-color:var(--amber)}
 
 .hero {isolation:isolate;position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
 .hero-scene {overflow:hidden;position:absolute;inset:0 0 0 31%;pointer-events:none;z-index:-1}
@@ -181,8 +181,8 @@ h3 {font-weight:740;letter-spacing:-.045em}
 @keyframes opening-veil {0%,52% {opacity:1;visibility:visible} 100% {opacity:0;visibility:hidden}}
 .cursor-dot,.cursor-ring {display:none;position:fixed;z-index:24;inset:0 auto auto 0;pointer-events:none}
 .cursor-dot::after,.cursor-ring::after {content:"";display:block;border-radius:50%;position:absolute;top:0;left:0;translate:-50% -50%;transition:scale .24s var(--ease)}
-.cursor-dot::after {width:5px;height:5px;background:#f5cfaa}
-.cursor-ring::after {width:25px;height:25px;border:1px solid #efc7a4}
+.cursor-dot::after {width:5px;height:5px;background:#f5cfaa;box-shadow:0 0 0 1px #23170f}
+.cursor-ring::after {width:25px;height:25px;border:1px solid #efc7a4;box-shadow:0 0 0 2px #23170f}
 .pointer-active :is(.cursor-dot,.cursor-ring) {display:block}
 .pointer-active :is(body,a,button,summary,label) {cursor:none}
 .pointer-interactive .cursor-ring::after {scale:1.6;background:#d4a37325;border-color:#e1a46e}

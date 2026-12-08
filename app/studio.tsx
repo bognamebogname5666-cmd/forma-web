@@ -6,7 +6,8 @@ import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } f
 import { locales, messages, type CopyKey, type Locale, type Translate } from "./copy";
 import { BriefForm, type Service } from "./brief";
 
-const base = process.env.NEXT_PUBLIC_FORMA_BASE_PATH ?? "/forma-web";
+import { basePath, localeFromPath, localePath, pageDetails } from "./site";
+import { SiteSchema } from "./site-schema";
 const languageNames = { ru: "Русский", ro: "Română", en: "English" };
 const storageKey = "cafe-demo-language";
 const loadFeatures = () => import("./motion-features").then(module => module.default);
@@ -42,17 +43,23 @@ function LanguagePicker({ locale, choose, t }: { locale: Locale; choose: (lang: 
       {locale.toUpperCase()} <span className="sr-only">{t("languageLabel")}</span><span aria-hidden="true" className="chevron" />
     </button>
     <div id="language-panel" className="language-panel" role="group" aria-label={t("languagesLabel")} hidden={!open}>
-      {locales.map(code => <button type="button" key={code} lang={code}
-        aria-pressed={locale === code} data-language={code} onClick={() => { choose(code); setOpen(false); trigger.current?.focus(); }}>
+      {locales.map(code => <a href={localePath(code)} key={code} lang={code}
+        aria-current={locale === code ? "page" : undefined} data-language={code} onClick={event => {
+          if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          choose(code);
+          setOpen(false);
+          trigger.current?.focus();
+        }}>
         {code === "en" ? languageNames.en : <>{code.toUpperCase()} <span className="sr-only">{languageNames[code]}</span></>}
-      </button>)}
+      </a>)}
     </div>
   </div>;
 }
 
 function Words({ text, offset = 0 }: { text: string; offset?: number }) {
   return <>{text.split(" ").map((word, index) =>
-    <span className="headline-word" key={index} style={{ "--word-index": offset + index } as CSSProperties}>{word}</span>
+    <span className="headline-word" key={index} style={{ "--word-index": offset + index } as CSSProperties}>{word}{" "}</span>
   )}</>;
 }
 
@@ -206,34 +213,57 @@ function FAQ({ t }: { t: Translate }) {
           {t(question)} <span aria-hidden="true" className="faq-icon" />
         </button></h3>
         <div id={"faq-answer-" + index} aria-labelledby={"faq-button-" + index} role="region" aria-hidden={active !== index}>
-          <AnimatePresence initial={false}>{active === index &&
-            <m.div className="faq-clipping" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }} transition={{ duration: reduced ? 0 : .28, ease: wordEase }}>
-              <p>{t(answer)}</p>
-            </m.div>
-          }</AnimatePresence>
+          <m.div className="faq-clipping" initial={false}
+            animate={{ height: active === index ? "auto" : 0, opacity: active === index ? 1 : 0 }}
+            transition={{ duration: reduced ? 0 : .28, ease: wordEase }}>
+            <p>{t(answer)}</p>
+          </m.div>
         </div>
       </div>)}
     </div>
   </div></section>;
 }
 
-export function Studio() {
-  const [locale, setLocale] = useState<Locale>("ru");
+export function Studio({ initialLocale }: { initialLocale: Locale }) {
+  const [locale, setLocale] = useState(initialLocale);
   const [service, setService] = useState<Service>("unsure");
   const focusFrame = useRef(0);
   const t: Translate = key => messages[key][locales.indexOf(locale)];
   useEffect(() => {
+    function syncLocation() {
+      setLocale(localeFromPath(location.pathname));
+    }
+    window.addEventListener("popstate", syncLocation);
     try {
-      const saved = localStorage.getItem(storageKey);
-      if (locales.some(code => code === saved)) setLocale(saved as Locale);
-    } catch { /* the current language still works */ }
-    return () => cancelAnimationFrame(focusFrame.current);
-  }, []);
+      const preference = localStorage.getItem(storageKey);
+      const saved = locales.find(code => code === preference);
+      if (initialLocale === "ru" && saved && saved !== "ru") {
+        history.replaceState(null, "", localePath(saved) + location.search + location.hash);
+        setLocale(saved);
+      }
+    } catch { /* the address still selects a language */ }
+    return () => {
+      window.removeEventListener("popstate", syncLocation);
+      cancelAnimationFrame(focusFrame.current);
+    };
+  }, [initialLocale]);
   useEffect(() => {
-    document.documentElement.lang = locale;
-    document.title = messages.pageTitle[locales.indexOf(locale)];
-    document.querySelector('meta[name="description"]')?.setAttribute("content", messages.pageDescription[locales.indexOf(locale)]);
+    const { title, description, url, ogLocale, language } = pageDetails(locale);
+    document.documentElement.lang = language;
+    document.title = title;
+    document.querySelector('link[rel="canonical"]')?.setAttribute("href", url);
+    const tags = {
+      'name="description"': description,
+      'property="og:title"': title,
+      'property="og:description"': description,
+      'property="og:url"': url,
+      'property="og:locale"': ogLocale,
+      'name="twitter:title"': title,
+      'name="twitter:description"': description,
+    };
+    for (const [selector, value] of Object.entries(tags)) {
+      document.querySelector("meta[" + selector + "]")?.setAttribute("content", value);
+    }
   }, [locale]);
   useEffect(() => {
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -272,6 +302,7 @@ export function Studio() {
     };
   }, []);
   function chooseLanguage(code: Locale) {
+    if (code !== locale) history.pushState(null, "", localePath(code) + location.search + location.hash);
     setLocale(code);
     try { localStorage.setItem(storageKey, code); } catch { /* setting remains for the visit */ }
   }
@@ -281,6 +312,7 @@ export function Studio() {
   }
   return <LazyMotion features={loadFeatures} strict>
     <div id="top">
+      <SiteSchema locale={locale} />
       <a className="skip" href="#main">{t("skip")}</a>
       <div className="opening" aria-hidden="true"><span>FORMA WEB</span><i /></div>
       <div className="cursor-ring" aria-hidden="true" /><div className="cursor-dot" aria-hidden="true" />
@@ -299,7 +331,7 @@ export function Studio() {
       <main id="main" tabIndex={-1}>
         <section className="hero" aria-labelledby="hero-title">
           <div className="hero-scene" aria-hidden="true">
-            <Image className="hero-art" data-parallax src={base + "/assets/aperture.webp"} alt="" width={1280} height={960} priority unoptimized />
+            <Image className="hero-art" data-parallax src={basePath + "/assets/aperture.webp"} alt="" width={1280} height={960} priority unoptimized />
             <div className="hero-grid" />
           </div>
           <div className="wrap hero-inner">
