@@ -28,13 +28,6 @@ export function enhanceMotion() {
     for (const group of gsap.utils.toArray<HTMLElement>("[data-stagger]")) {
       reveal(group, Array.from(group.children) as HTMLElement[]);
     }
-    const scene = document.querySelector(".hero");
-    if (scene && !reduceTravel) {
-      gsap.to("[data-parallax]", {
-        y: () => (scene.getBoundingClientRect().height * .33), ease: "none",
-        scrollTrigger: { trigger: scene, start: "top top", end: "bottom top", scrub: .6, invalidateOnRefresh: true },
-      });
-    }
     const timeline = document.querySelector(".timeline");
     if (timeline) {
       gsap.fromTo("[data-timeline-fill]", { scaleY: 0 }, {

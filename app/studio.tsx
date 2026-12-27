@@ -5,6 +5,7 @@ import { AnimatePresence, LazyMotion, m, useReducedMotion } from "framer-motion"
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { locales, messages, type CopyKey, type Locale, type Translate } from "./copy";
 import { BriefForm, type Service } from "./brief";
+import { Aperture } from "./aperture";
 
 import { basePath, localeFromPath, localePath, pageDetails } from "./site";
 import { SiteSchema } from "./site-schema";
@@ -328,10 +329,11 @@ export function Studio({ initialLocale }: { initialLocale: Locale }) {
           </div>
         </div>
       </header>
+      <Aperture />
       <main id="main" tabIndex={-1}>
         <section className="hero" aria-labelledby="hero-title">
           <div className="hero-scene" aria-hidden="true">
-            <Image className="hero-art" data-parallax src={basePath + "/assets/aperture.webp"} alt="" width={1280} height={960} priority unoptimized />
+            <Image className="hero-art" src={basePath + "/assets/aperture.webp"} alt="" width={1280} height={960} priority unoptimized />
             <div className="hero-grid" />
           </div>
           <div className="wrap hero-inner">
